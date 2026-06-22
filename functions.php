@@ -37,6 +37,20 @@ endif;
 add_action( 'after_setup_theme', 'masjid_premium_setup' );
 
 /**
+ * Helper: konversi hex ke rgba.
+ */
+function masjid_premium_hex_to_rgba( $hex, $alpha = 1 ) {
+    $hex = ltrim( $hex, '#' );
+    if ( strlen( $hex ) === 3 ) {
+        $hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
+    }
+    $r = hexdec( substr( $hex, 0, 2 ) );
+    $g = hexdec( substr( $hex, 2, 2 ) );
+    $b = hexdec( substr( $hex, 4, 2 ) );
+    return "rgba({$r},{$g},{$b},{$alpha})";
+}
+
+/**
  * Enqueue styles and scripts secara efisien.
  */
 function masjid_premium_scripts() {
@@ -45,8 +59,54 @@ function masjid_premium_scripts() {
     wp_enqueue_style( 'masjid-premium-fonts', 'https://fonts.googleapis.com/css2?family=Amiri:ital@0;1&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap', array(), null );
 
     wp_enqueue_script( 'masjid-premium-script', get_template_directory_uri() . '/assets/js/theme.js', array(), '1.0.0', true );
+
+    wp_localize_script( 'masjid-premium-script', 'masjidPremium', array(
+        'prayerCity'    => get_theme_mod( 'prayer_city', 'Yogyakarta' ),
+        'prayerCountry' => get_theme_mod( 'prayer_country', 'Indonesia' ),
+        'prayerMethod'  => get_theme_mod( 'prayer_method', '20' ),
+    ) );
 }
 add_action( 'wp_enqueue_scripts', 'masjid_premium_scripts' );
+
+
+/**
+ * Output dynamic CSS from Customizer color settings.
+ */
+function masjid_premium_dynamic_styles() {
+    $primary         = get_theme_mod( 'color_primary', '#064e3b' );
+    $primary_light   = get_theme_mod( 'color_primary_light', '#0b4c35' );
+    $primary_dark    = get_theme_mod( 'color_primary_dark', '#03261d' );
+    $secondary       = get_theme_mod( 'color_secondary', '#d4af37' );
+    $secondary_hover = get_theme_mod( 'color_secondary_hover', '#c5a028' );
+    $accent          = get_theme_mod( 'color_accent', '#d97706' );
+    $bg_base         = get_theme_mod( 'color_bg_base', '#faf9f6' );
+    $text_main       = get_theme_mod( 'color_text_main', '#1f2937' );
+    $text_muted      = get_theme_mod( 'color_text_muted', '#4b5563' );
+
+    $header_bg       = get_theme_mod( 'color_header_bg', '#064e3b' );
+    $hero_overlay_start = get_theme_mod( 'color_hero_overlay_start', '#064e3b' );
+    $hero_overlay_end   = get_theme_mod( 'color_hero_overlay_end', '#03261d' );
+    ?>
+    <style id="masjid-premium-dynamic-css">
+        :root {
+            --color-primary: <?php echo esc_attr( $primary ); ?>;
+            --color-primary-light: <?php echo esc_attr( $primary_light ); ?>;
+            --color-primary-dark: <?php echo esc_attr( $primary_dark ); ?>;
+            --color-secondary: <?php echo esc_attr( $secondary ); ?>;
+            --color-secondary-hover: <?php echo esc_attr( $secondary_hover ); ?>;
+            --color-accent: <?php echo esc_attr( $accent ); ?>;
+            --color-bg-base: <?php echo esc_attr( $bg_base ); ?>;
+            --color-text-main: <?php echo esc_attr( $text_main ); ?>;
+            --color-text-muted: <?php echo esc_attr( $text_muted ); ?>;
+
+            --color-header-bg: <?php echo esc_attr( masjid_premium_hex_to_rgba( $header_bg, 0.9 ) ); ?>;
+            --color-hero-overlay-start: <?php echo esc_attr( masjid_premium_hex_to_rgba( $hero_overlay_start, 0.92 ) ); ?>;
+            --color-hero-overlay-end: <?php echo esc_attr( masjid_premium_hex_to_rgba( $hero_overlay_end, 0.95 ) ); ?>;
+        }
+    </style>
+    <?php
+}
+add_action( 'wp_head', 'masjid_premium_dynamic_styles' );
 
 /**
  * Filter untuk menambahkan atribut 'defer' pada pemuatan skrip JS tema
@@ -136,6 +196,95 @@ add_action( 'after_setup_theme', 'masjid_premium_custom_logo_setup' );
    ========================================================================== */
 
 function masjid_premium_customizer_register( $wp_customize ) {
+
+    /* -----------------------------------------------------------------------
+       SECTION: COLOR THEME
+       ----------------------------------------------------------------------- */
+
+    $wp_customize->add_section( 'masjid_premium_colors', array(
+        'title'    => __( 'Color Theme', 'masjid-premium-theme' ),
+        'priority' => 100,
+    ) );
+
+    $colors = array(
+        'color_primary'           => array( 'label' => __( 'Primary', 'masjid-premium-theme' ), 'default' => '#064e3b' ),
+        'color_primary_light'     => array( 'label' => __( 'Primary Light', 'masjid-premium-theme' ), 'default' => '#0b4c35' ),
+        'color_primary_dark'      => array( 'label' => __( 'Primary Dark', 'masjid-premium-theme' ), 'default' => '#03261d' ),
+        'color_secondary'         => array( 'label' => __( 'Secondary (Gold)', 'masjid-premium-theme' ), 'default' => '#d4af37' ),
+        'color_secondary_hover'   => array( 'label' => __( 'Secondary Hover', 'masjid-premium-theme' ), 'default' => '#c5a028' ),
+        'color_accent'            => array( 'label' => __( 'Accent', 'masjid-premium-theme' ), 'default' => '#d97706' ),
+        'color_header_bg'         => array( 'label' => __( 'Header Background', 'masjid-premium-theme' ), 'default' => '#064e3b' ),
+        'color_hero_overlay_start' => array( 'label' => __( 'Hero Overlay Warna Awal', 'masjid-premium-theme' ), 'default' => '#064e3b' ),
+        'color_hero_overlay_end'  => array( 'label' => __( 'Hero Overlay Warna Akhir', 'masjid-premium-theme' ), 'default' => '#03261d' ),
+        'color_bg_base'           => array( 'label' => __( 'Background Base', 'masjid-premium-theme' ), 'default' => '#faf9f6' ),
+        'color_text_main'         => array( 'label' => __( 'Text Main', 'masjid-premium-theme' ), 'default' => '#1f2937' ),
+        'color_text_muted'        => array( 'label' => __( 'Text Muted', 'masjid-premium-theme' ), 'default' => '#4b5563' ),
+    );
+
+    foreach ( $colors as $key => $data ) {
+        $wp_customize->add_setting( $key, array(
+            'default'           => $data['default'],
+            'sanitize_callback' => 'sanitize_hex_color',
+            'transport'         => 'refresh',
+        ) );
+        $wp_customize->add_control( new \WP_Customize_Color_Control( $wp_customize, $key, array(
+            'label'   => $data['label'],
+            'section' => 'masjid_premium_colors',
+        ) ) );
+    }
+
+
+    /* -----------------------------------------------------------------------
+       SECTION: PENGATURAN WAKTU SHOLAT
+       ----------------------------------------------------------------------- */
+
+    $wp_customize->add_section( 'masjid_premium_prayer', array(
+        'title'    => __( 'Pengaturan Waktu Sholat', 'masjid-premium-theme' ),
+        'priority' => 102,
+    ) );
+
+    $wp_customize->add_setting( 'prayer_city', array(
+        'default'           => 'Yogyakarta',
+        'sanitize_callback' => 'sanitize_text_field',
+        'transport'         => 'refresh',
+    ) );
+    $wp_customize->add_control( 'prayer_city', array(
+        'label'   => __( 'Kota / Lokasi', 'masjid-premium-theme' ),
+        'section' => 'masjid_premium_prayer',
+        'type'    => 'text',
+    ) );
+
+    $wp_customize->add_setting( 'prayer_country', array(
+        'default'           => 'Indonesia',
+        'sanitize_callback' => 'sanitize_text_field',
+        'transport'         => 'refresh',
+    ) );
+    $wp_customize->add_control( 'prayer_country', array(
+        'label'   => __( 'Negara', 'masjid-premium-theme' ),
+        'section' => 'masjid_premium_prayer',
+        'type'    => 'text',
+    ) );
+
+    $wp_customize->add_setting( 'prayer_method', array(
+        'default'           => '20',
+        'sanitize_callback' => 'absint',
+        'transport'         => 'refresh',
+    ) );
+    $wp_customize->add_control( 'prayer_method', array(
+        'label'       => __( 'Metode Perhitungan', 'masjid-premium-theme' ),
+        'description' => __( '20 = Kemenag RI, 3 = Umm Al-Qura, 4 = Dubai, 5 = Karachi, 1 = Universitas Islam Utara Amerika', 'masjid-premium-theme' ),
+        'section'     => 'masjid_premium_prayer',
+        'type'        => 'select',
+        'choices'     => array(
+            '20' => __( 'Kemenag RI (20)', 'masjid-premium-theme' ),
+            '3'  => __( 'Umm Al-Qura (3)', 'masjid-premium-theme' ),
+            '4'  => __( 'Dubai (4)', 'masjid-premium-theme' ),
+            '5'  => __( 'Karachi (5)', 'masjid-premium-theme' ),
+            '1'  => __( 'ISNA (1)', 'masjid-premium-theme' ),
+            '2'  => __( 'MWL (2)', 'masjid-premium-theme' ),
+            '12' => __( 'Tebran (12)', 'masjid-premium-theme' ),
+        ),
+    ) );
 
     /* -----------------------------------------------------------------------
        SECTION: INFORMASI BANK / DONASI
@@ -461,6 +610,38 @@ function masjid_premium_customizer_register( $wp_customize ) {
 }
 add_action( 'customize_register', 'masjid_premium_customizer_register' );
 
+
+/* ==========================================================================
+   AUTO-CREATE HALAMAN YANG DIBUTUHKAN THEME
+   ========================================================================== */
+
+function masjid_premium_create_pages() {
+    $pages = array(
+        'laporan-keuangan' => array(
+            'title'    => 'Laporan Keuangan',
+            'content'  => '',
+            'template' => 'page-laporan-keuangan.php',
+        ),
+    );
+
+    foreach ( $pages as $slug => $data ) {
+        $existing = get_page_by_path( $slug );
+        if ( ! $existing ) {
+            $page_id = wp_insert_post( array(
+                'post_title'   => $data['title'],
+                'post_content' => $data['content'],
+                'post_status'  => 'publish',
+                'post_type'    => 'page',
+                'post_name'    => $slug,
+            ) );
+            if ( $page_id && ! empty( $data['template'] ) ) {
+                update_post_meta( $page_id, '_wp_page_template', $data['template'] );
+            }
+        }
+    }
+}
+add_action( 'after_switch_theme', 'masjid_premium_create_pages' );
+add_action( 'admin_init', 'masjid_premium_create_pages' );
 
 /* ==========================================================================
    SEMUA CPT, META BOXES, DAN FUNGSI KEUANGAN DARI PLUGIN

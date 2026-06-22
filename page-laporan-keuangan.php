@@ -17,7 +17,7 @@ get_header(); ?>
 
             <?php
             // Ambil statistik keuangan real-time dari database WP
-            $fin_stats = darussalam_get_financial_stats();
+            $fin_stats = masjid_get_financial_stats();
 
             // Query semua transaksi untuk tabel lengkap
             $finance_args = array(

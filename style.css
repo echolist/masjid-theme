@@ -225,7 +225,7 @@ h6 {
   left: 0;
   width: 100%;
   z-index: 1000;
-  background-color: rgba(6, 78, 59, 0.9);
+  background-color: var(--color-header-bg);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid rgba(212, 175, 55, 0.15);
   transition: var(--transition-normal);

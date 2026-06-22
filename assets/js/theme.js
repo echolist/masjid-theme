@@ -74,29 +74,61 @@ document.addEventListener('DOMContentLoaded', () => {
             widgetDateEl.innerText = formatIndonesianDate(new Date());
         }
 
+        const masjidSettings = window.masjidPremium || {};
+        const prayerCity = masjidSettings.prayerCity || 'Yogyakarta';
+        const prayerCountry = masjidSettings.prayerCountry || 'Indonesia';
+        const prayerMethod = masjidSettings.prayerMethod || '20';
+
+        async function updatePrayerTimesUI(timings) {
+            prayerTimes.shubuh = timings.Fajr;
+            prayerTimes.dhuhur = timings.Dhuhr;
+            prayerTimes.ashar = timings.Asr;
+            prayerTimes.maghrib = timings.Maghrib;
+            prayerTimes.isya = timings.Isha;
+
+            document.getElementById('shubuhTime').innerText = prayerTimes.shubuh;
+            document.getElementById('dhuhurTime').innerText = prayerTimes.dhuhur;
+            document.getElementById('asharTime').innerText = prayerTimes.ashar;
+            document.getElementById('maghribTime').innerText = prayerTimes.maghrib;
+            document.getElementById('isyaTime').innerText = prayerTimes.isya;
+        }
+
+        async function fetchByLatLng(lat, lng) {
+            const response = await fetch(`https://api.aladhan.com/v1/timingsByLatitude?latitude=${lat}&longitude=${lng}&method=${prayerMethod}`);
+            if (!response.ok) throw new Error('API lat/lng failed');
+            const data = await response.json();
+            await updatePrayerTimesUI(data.data.timings);
+        }
+
+        async function fetchByCity() {
+            const response = await fetch(`https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(prayerCity)}&country=${encodeURIComponent(prayerCountry)}&method=${prayerMethod}`);
+            if (!response.ok) throw new Error('API city failed');
+            const data = await response.json();
+            await updatePrayerTimesUI(data.data.timings);
+        }
+
         async function fetchPrayerTimes() {
             try {
-                const response = await fetch('https://api.aladhan.com/v1/timingsByCity?city=Yogyakarta&country=Indonesia&method=20');
-                if (!response.ok) throw new Error('API failed');
-                
-                const data = await response.json();
-                const timings = data.data.timings;
-                
-                prayerTimes.shubuh = timings.Fajr;
-                prayerTimes.dhuhur = timings.Dhuhr;
-                prayerTimes.ashar = timings.Asr;
-                prayerTimes.maghrib = timings.Maghrib;
-                prayerTimes.isya = timings.Isha;
-                
-                document.getElementById('shubuhTime').innerText = prayerTimes.shubuh;
-                document.getElementById('dhuhurTime').innerText = prayerTimes.dhuhur;
-                document.getElementById('asharTime').innerText = prayerTimes.ashar;
-                document.getElementById('maghribTime').innerText = prayerTimes.maghrib;
-                document.getElementById('isyaTime').innerText = prayerTimes.isya;
-                
-                console.log('Jadwal sholat berhasil disinkronisasi.');
-            } catch (error) {
-                console.warn('Menggunakan fallback jadwal offline Jogjakarta.');
+                if ('geolocation' in navigator) {
+                    const position = await new Promise((resolve, reject) => {
+                        navigator.geolocation.getCurrentPosition(resolve, reject, {
+                            enableHighAccuracy: false,
+                            timeout: 5000,
+                            maximumAge: 86400000
+                        });
+                    });
+                    await fetchByLatLng(position.coords.latitude, position.coords.longitude);
+                    console.log('Jadwal sholat berdasarkan lokasi Anda.');
+                } else {
+                    throw new Error('Geolocation not available');
+                }
+            } catch {
+                try {
+                    await fetchByCity();
+                    console.log('Jadwal sholat berdasarkan kota ' + prayerCity + '.');
+                } catch {
+                    console.warn('Gagal mengambil jadwal, menggunakan jadwal offline.');
+                }
             }
             startPrayerCountdown();
         }

@@ -16,7 +16,7 @@ get_header(); ?>
         }
         $hero_bg_url = $hero_bg_url ?? get_template_directory_uri() . '/images/mosque_hero_bg.png';
         ?>
-        <div class="hero-bg" style="background-image: linear-gradient(180deg, rgba(6, 78, 59, 0.92) 0%, rgba(3, 38, 29, 0.95) 100%), url('<?php echo esc_url( $hero_bg_url ); ?>');"></div>
+        <div class="hero-bg" style="background-image: linear-gradient(180deg, var(--color-hero-overlay-start) 0%, var(--color-hero-overlay-end) 100%), url('<?php echo esc_url( $hero_bg_url ); ?>');"></div>
         <div class="container hero-container">
             <div class="hero-content">
                 <div class="bismillah-calligraphy">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
@@ -36,7 +36,7 @@ get_header(); ?>
                             <circle cx="12" cy="12" r="10"></circle>
                             <polyline points="12 6 12 12 16 14"></polyline>
                         </svg>
-                        <span>Jadwal Sholat Jogjakarta</span>
+                        <span>Jadwal Sholat <?php echo esc_html( get_theme_mod( 'prayer_city', 'Jogjakarta' ) ); ?></span>
                     </div>
                     <div class="widget-date" id="widgetDate">23 Mei 2026</div>
                 </div>
@@ -362,7 +362,7 @@ get_header(); ?>
 
             <?php
             // Ambil statistik keuangan real-time dari database WP
-            $fin_stats = darussalam_get_financial_stats();
+            $fin_stats = masjid_get_financial_stats();
             ?>
 
             <!-- Financial Summary Cards -->
@@ -536,8 +536,8 @@ get_header(); ?>
             </div>
 
             <?php
-            $agenda_now  = Darussalam\Agenda::get_now();
-            $agenda_upcoming = Darussalam\Agenda::get_upcoming( 4 );
+            $agenda_now  = Masjid\Agenda::get_now();
+            $agenda_upcoming = Masjid\Agenda::get_upcoming( 4 );
             $has_agenda = ! empty( $agenda_now ) || ! empty( $agenda_upcoming );
             ?>
 
@@ -564,7 +564,7 @@ get_header(); ?>
                     <h3 class="agenda-upcoming-title">Akan Datang</h3>
                     <div class="agenda-grid">
                         <?php foreach ( $agenda_upcoming as $item ) : ?>
-                            <div class="agenda-card">
+                            <a href="<?php echo esc_url( get_permalink( $item['id'] ) ); ?>" class="agenda-card">
                                 <div class="agenda-card-date">
                                     <span class="agenda-date-day"><?php echo $item['tanggal'] ? esc_html( date_i18n( 'd', strtotime( $item['tanggal'] ) ) ) : '—'; ?></span>
                                     <span class="agenda-date-month"><?php echo $item['tanggal'] ? esc_html( date_i18n( 'M', strtotime( $item['tanggal'] ) ) ) : ''; ?></span>
@@ -601,7 +601,7 @@ get_header(); ?>
                                         <?php endif; ?>
                                     </ul>
                                 </div>
-                            </div>
+                            </a>
                         <?php endforeach; ?>
                     </div>
                 </div>
@@ -631,7 +631,7 @@ get_header(); ?>
             </div>
 
             <?php
-            $galeri_items = Darussalam\Galeri::get_all();
+            $galeri_items = Masjid\Galeri::get_all();
             $has_galeri = ! empty( $galeri_items );
             ?>
 
@@ -796,7 +796,7 @@ get_header(); ?>
 
                     <div class="pengumuman-list">
                         <?php
-                        $pengumuman_items = Darussalam\Pengumuman_Resmi::get_active( 4 );
+                        $pengumuman_items = Masjid\Pengumuman_Resmi::get_active( 4 );
                         
                         if ( ! empty( $pengumuman_items ) ) :
                             foreach ( $pengumuman_items as $item ) :
